@@ -1,10 +1,18 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="en" dir="ltr" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>قاسم أحمد — أنظمة مطاعم وكافيهات</title>
-<meta name="description" content="قاسم أحمد — باني أنظمة المطاعم والكافيهات: كاشير أوفلاين، منيو QR، مخزون وحسابات.">
+<script>
+/* set language and theme before first paint so the layout never flashes the wrong direction */
+try{
+  var l=localStorage.getItem('qa-lang')||'en', h=document.documentElement;
+  h.lang=l; h.dir=l==='ar'?'rtl':'ltr';
+  var t=localStorage.getItem('qa-theme'); if(t) h.dataset.theme=t;
+}catch(e){}
+</script>
+<title>Qassim Ahmed — restaurant &amp; café systems</title>
+<meta name="description" content="Qassim Ahmed — I build restaurant and café systems: an offline cashier, a QR menu, stock and accounts.">
 <link rel="preload" href="cairo-v31-SLXVc1nY6HkvangtZmpQdkhzfH5lkSscQyyS4J0.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="styles.css">
@@ -41,7 +49,7 @@
         <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
         <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>
       </button>
-      <button class="icon-btn lang-btn" id="langBtn" type="button" aria-label="Language"><span id="langLabel">EN</span></button>
+      <button class="icon-btn lang-btn" id="langBtn" type="button" aria-label="Language"><span id="langLabel">ع</span></button>
       <a class="btn btn-dark nav-cta" href="#contact"><span data-ar="ابدأ مشروع" data-en="Start a project">ابدأ مشروع</span></a>
     </div>
   </div>
@@ -61,7 +69,7 @@
     </h1>
 
     <div class="hero-figure" id="heroFigure" aria-hidden="true">
-      <img src="qassim.webp" alt="قاسم أحمد" width="983" height="1300">
+      <img src="qassim.webp" alt="قاسم أحمد" width="709" height="975">
       <svg class="bolts" viewBox="0 0 300 300" fill="none">
         <path class="bolt b1" d="M104 96 L120 118 L110 124 L128 146 L118 152 L138 176" />
         <path class="bolt b2" d="M150 84 L162 108 L150 114 L166 138 L154 144 L172 168" />
@@ -75,8 +83,8 @@
     <p class="hero-lede" data-ar="ببني كاشير أوفلاين، منيو QR، مخزون وحسابات. من أول سطر كود لتدريب اللي هيشتغل عليها." data-en="I build an offline cashier, a QR menu, stock and accounts. From the first line of code to training the people who run it.">ببني كاشير أوفلاين، منيو QR، مخزون وحسابات. من أول سطر كود لتدريب اللي هيشتغل عليها.</p>
 
     <div class="hero-actions">
-      <a class="btn btn-light" href="#work"><span data-ar="شوف أعمالي" data-en="See my work">شوف أعمالي</span></a>
-      <a class="link-u" href="https://wa.me/201145435095" target="_blank" rel="noopener"><span data-ar="كلّمني" data-en="Talk to me">كلّمني</span> <span class="arr">↗</span></a>
+      <a class="btn btn-dark" href="#work"><span data-ar="شوف أعمالي" data-en="See my work">شوف أعمالي</span></a>
+      <a class="btn btn-ghost" href="https://wa.me/201145435095" target="_blank" rel="noopener"><span data-ar="كلّمني" data-en="Talk to me">كلّمني</span> <span class="arr">↗</span></a>
     </div>
   </div>
 

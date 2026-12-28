@@ -11,8 +11,8 @@
      ========================================================= */
   const html = document.documentElement;
   const langLabel = $('#langLabel');
-  let lang = 'ar';
-  try { lang = localStorage.getItem('qa-lang') || 'ar'; } catch (e) {}
+  let lang = 'en';
+  try { lang = localStorage.getItem('qa-lang') || 'en'; } catch (e) {}
 
   function applyLang(next, save = true) {
     lang = next;
@@ -26,6 +26,9 @@
       el.setAttribute('placeholder', el.getAttribute('data-ph-' + lang));
     });
     if (langLabel) langLabel.textContent = lang === 'ar' ? 'EN' : 'ع';
+    document.title = lang === 'ar' ? 'قاسم أحمد — أنظمة مطاعم وكافيهات' : 'Qassim Ahmed — restaurant & café systems';
+    const md = document.querySelector('meta[name="description"]');
+    if (md) md.setAttribute('content', lang === 'ar' ? 'قاسم أحمد — باني أنظمة المطاعم والكافيهات: كاشير أوفلاين، منيو QR، مخزون وحسابات.' : 'Qassim Ahmed — I build restaurant and café systems: an offline cashier, a QR menu, stock and accounts.');
     splitStatement();
     syncContact();
     if (save) { try { localStorage.setItem('qa-lang', lang); } catch (e) {} }
