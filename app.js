@@ -10,8 +10,8 @@
      ========================================================= */
   const html = document.documentElement;
   const langLabel = $('#langLabel');
-  let lang = 'en';
-  try { lang = localStorage.getItem('qa-lang') || 'en'; } catch (e) {}
+  let lang = 'ar';
+  try { lang = localStorage.getItem('qa-lang') || 'ar'; } catch (e) {}
 
   function applyLang(next, save = true) {
     lang = next;
@@ -446,6 +446,7 @@
   let qGuardT = 0;
   let qAtFooter = false;
   function qDockGuard() {
+    return;                       // the character sits in the nav bar now
     if (!qDock || !qDock.classList.contains('is-in')) return;
     const r = qDock.getBoundingClientRect();
     if (!r.width) return;
@@ -483,6 +484,24 @@
   function qWhenIdle(fn) {
     if ('requestIdleCallback' in window) requestIdleCallback(fn, { timeout: 2500 });
     else setTimeout(fn, 1500);
+  }
+
+  // the character speaks one short line when the language is chosen,
+  // the way Chefo does: browser speech, an Egyptian voice for Arabic
+  function qSpeak(l) {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      const u = new SpeechSynthesisUtterance(l === 'ar' ? 'أهلاً، أنا كيو.' : "Hi, I'm Q.");
+      u.lang = l === 'ar' ? 'ar-EG' : 'en-GB';
+      const vs = window.speechSynthesis.getVoices() || [];
+      const v = l === 'ar'
+        ? (vs.find(x => /^ar[-_]EG/i.test(x.lang)) || vs.find(x => /^ar/i.test(x.lang)))
+        : (vs.find(x => /^en[-_]GB/i.test(x.lang)) || vs.find(x => /^en/i.test(x.lang)));
+      if (v) u.voice = v;
+      u.rate = 0.97; u.pitch = 1.02; u.volume = 1;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
   }
 
   function greetClose(pick) {
@@ -532,6 +551,7 @@
       $$('[data-pick]').forEach(b => b.addEventListener('click', () => {
         const l = b.getAttribute('data-pick');
         applyLang(l, true);
+        qSpeak(l);
         greetClose(l);
       }));
       const skip = $('#greetSkip');
