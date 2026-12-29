@@ -852,3 +852,56 @@ html[data-theme="light"] .ml-opt.is-sel{color:#fff;background:var(--purple)}
   .ml-dd-btn{max-width:100%}
   .ml-dd-val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+
+/* ============ «كيو» / Q — the corner dock ============ */
+.q-dock{position:fixed;inset-inline-end:clamp(8px,1.6vw,22px);bottom:clamp(6px,1.4vh,18px);
+  width:clamp(78px,6.4vw,108px);height:clamp(92px,7.6vw,128px);z-index:70;pointer-events:none;
+  opacity:0;transform:translateY(12px) scale(.96);
+  transition:opacity .7s ease,transform .7s cubic-bezier(.22,.9,.24,1);
+  filter:drop-shadow(0 12px 22px rgba(23,19,31,.18))}
+.q-dock.is-in{opacity:1;transform:none}
+.q-dock.is-away{opacity:0;transform:translateY(6px) scale(.96)}
+.q-dock canvas{width:100%;height:100%;display:block}
+@media (max-width:760px){
+  .q-dock{width:64px;height:76px;bottom:8px;inset-inline-end:8px;
+    filter:drop-shadow(0 8px 14px rgba(23,19,31,.16))}
+}
+@media (prefers-reduced-motion:reduce){.q-dock{transition:none}}
+
+/* ============ language greeting ============ */
+.greet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-start;justify-content:flex-start;
+  padding:clamp(88px,12vh,120px) 0 0 clamp(18px,4vw,56px);pointer-events:none}
+.greet[hidden]{display:none}
+.greet-card{pointer-events:auto;position:relative;display:flex;flex-direction:column;align-items:center;
+  gap:clamp(8px,1vw,12px);padding:10px 14px 14px;
+  border-radius:28px;background:rgba(250,249,255,.93);-webkit-backdrop-filter:blur(18px) saturate(1.1);
+  backdrop-filter:blur(18px) saturate(1.1);border:1px solid rgba(23,19,31,.10);
+  box-shadow:0 30px 90px rgba(23,19,31,.14);animation:greetIn .7s cubic-bezier(.2,.8,.2,1) both}
+html[data-theme="dark"] .greet-card{background:rgba(250,249,255,.94);border-color:rgba(23,19,31,.10);box-shadow:0 30px 90px rgba(0,0,0,.5)}
+@keyframes greetIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.greet-stage{width:clamp(150px,16vw,182px);height:clamp(168px,18vw,204px)}
+.greet-stage canvas{width:100%;height:100%;display:block}
+.greet-pick{display:flex;gap:10px}
+.greet-opt{font:inherit;font-weight:600;font-size:14px;letter-spacing:.01em;color:#17131F;
+  background:transparent;border:1px solid rgba(23,19,31,.22);border-radius:999px;padding:9px 16px;cursor:pointer;
+  transition:background .25s,border-color .25s,color .25s,transform .25s}
+.greet-opt:hover,.greet-opt:focus-visible{background:#17131F;border-color:#17131F;color:#fff;transform:translateY(-1px);outline:none}
+html[data-theme="dark"] .greet-opt{color:#17131F;border-color:rgba(23,19,31,.22)}
+html[data-theme="dark"] .greet-opt:hover,html[data-theme="dark"] .greet-opt:focus-visible{background:#17131F;border-color:#17131F;color:#fff}
+.greet-skip{position:absolute;top:6px;inset-inline-end:6px;width:34px;height:34px;display:grid;place-items:center;
+  border:0;border-radius:50%;background:transparent;color:#17131F;opacity:.4;cursor:pointer;transition:opacity .2s,background .2s}
+.greet-skip:hover,.greet-skip:focus-visible{opacity:.9;background:rgba(23,19,31,.08);outline:none}
+.greet-skip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html[data-theme="dark"] .greet-skip{color:#17131F}
+html[data-theme="dark"] .greet-skip:hover{background:rgba(23,19,31,.08)}
+.greet.is-out{animation:greetOut .5s ease forwards;pointer-events:none}
+@keyframes greetOut{to{opacity:0;transform:translateY(10px) scale(.99)}}
+@media (max-width:760px){
+  .greet{align-items:flex-start;justify-content:flex-start;padding:var(--greet-top,180px) 14px 0}
+  .greet-card{flex-direction:row;align-items:center;gap:10px;border-radius:20px;padding:8px 12px 8px 6px}
+  .greet-stage{width:84px;height:100px;flex:none}
+  .greet-pick{flex-direction:column;gap:7px}
+  .greet-opt{padding:8px 15px;font-size:14px}
+  .greet-skip{top:2px;inset-inline-end:2px;width:26px;height:26px}
+  .greet-skip svg{width:15px;height:15px}
+}

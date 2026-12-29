@@ -524,6 +524,24 @@ try{
   <img id="lbImg" src="" alt="">
 </div>
 
+<!-- ============ language greeting ============ -->
+<div class="greet" id="greet" hidden>
+  <div class="greet-card">
+    <button class="greet-skip" id="greetSkip" type="button" aria-label="Skip" data-al-ar="تخطي">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="greet-stage" id="greetStage"></div>
+    <div class="greet-pick" role="group" aria-label="Language / اللغة">
+      <button class="greet-opt" type="button" data-pick="en" lang="en">English</button>
+      <button class="greet-opt" type="button" data-pick="ar" lang="ar">العربية</button>
+    </div>
+    <audio id="qVoice" preload="none" data-src-en="" data-src-ar=""></audio>
+  </div>
+</div>
+
+<div class="q-dock" id="qDock" aria-hidden="true"></div>
+
+<script src="q-char.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

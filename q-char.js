@@ -1,0 +1,281 @@
+/* =========================================================
+   «كيو» / Q — the portfolio's 3D character.
+   One WebGL canvas, one model, moved between its two homes:
+   the language-greeting card and the corner dock that follows
+   the scroll. Loaded lazily so visitors who never see it pay
+   nothing for it.
+   ========================================================= */
+(function () {
+  'use strict';
+
+  var GLB = 'q-character.glb';
+  var st = {
+    canvas: null, renderer: null, scene: null, cam: null, model: null,
+    ready: false, loading: false, failed: false, host: null,
+    raf: 0, last: 0, lastRender: 0, lastScrollAt: 0, t: 0,
+    scrollP: 0, scrollY: 0, prevScrollY: 0, vel: 0,
+    mx: 0, my: 0, tx: 0, ty: 0,
+    reduce: false, docked: false, shown: false
+  };
+
+  try { st.reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  /* ---------- script loading ---------- */
+  function loadScript(src) {
+    return new Promise(function (res) {
+      var s = document.createElement('script');
+      s.src = src; s.async = false;
+      s.onload = function () { res(true); };
+      s.onerror = function () { res(false); };
+      document.head.appendChild(s);
+    });
+  }
+
+  /* ---------- renderer ---------- */
+  function boot() {
+    if (st.renderer) return true;
+    if (!window.THREE || !window.GLTFLoader) return false;
+
+    var c = document.createElement('canvas');
+    c.className = 'q-canvas';
+    c.setAttribute('aria-hidden', 'true');
+    st.canvas = c;
+
+    var r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, powerPreference: 'low-power' });
+    r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.18;
+    r.setClearAlpha(0);
+    st.renderer = r;
+
+    var sc = new THREE.Scene();
+    st.scene = sc;
+
+    var cam = new THREE.PerspectiveCamera(24, 1, 0.05, 40);
+    st.cam = cam;
+
+    // lighting: soft studio key from the front-left, cool fill, warm rim
+    var hemi = new THREE.HemisphereLight(0xfff4ea, 0x3a2a20, 2.1);
+    sc.add(hemi);
+    var key = new THREE.DirectionalLight(0xffffff, 3.0);
+    key.position.set(1.6, 2.4, 3.0);
+    sc.add(key);
+    var fill = new THREE.DirectionalLight(0xdfe6ff, 1.15);
+    fill.position.set(-2.4, 1.2, 1.8);
+    sc.add(fill);
+    var rim = new THREE.DirectionalLight(0xffffff, 1.4);
+    rim.position.set(-0.6, 1.6, -2.6);
+    sc.add(rim);
+
+    // a soft environment so the PBR surfaces are not lit only by the three lamps
+    try {
+      var pm = new THREE.PMREMGenerator(r);
+      var c2 = document.createElement('canvas'); c2.width = 64; c2.height = 32;
+      var g = c2.getContext('2d');
+      var grd = g.createLinearGradient(0, 0, 0, 32);
+      grd.addColorStop(0, '#fff6ec'); grd.addColorStop(0.5, '#e9dccd'); grd.addColorStop(1, '#4a3a30');
+      g.fillStyle = grd; g.fillRect(0, 0, 64, 32);
+      var et = new THREE.CanvasTexture(c2);
+      et.mapping = THREE.EquirectangularReflectionMapping;
+      et.colorSpace = THREE.SRGBColorSpace;
+      sc.environment = pm.fromEquirectangular(et).texture;
+      et.dispose(); pm.dispose();
+    } catch (e) {}
+    return true;
+  }
+
+  function loadModel() {
+    if (st.ready || st.loading) return Promise.resolve(st.ready);
+    st.loading = true;
+    return loadScript('three.min.js')
+      .then(function (ok) { return ok ? loadScript('GLTFLoader.js') : false; })
+      .then(function (ok) {
+        if (!ok || !boot()) { st.failed = true; return false; }
+        return new Promise(function (res) {
+          var ldr = new window.GLTFLoader();
+          ldr.load(GLB, function (gltf) {
+            var m = gltf.scene;
+            var box = new THREE.Box3().setFromObject(m);
+            var size = new THREE.Vector3(); box.getSize(size);
+            var mid = new THREE.Vector3(); box.getCenter(mid);
+            // stand the figure on y=0, centred on x/z
+            m.position.x -= mid.x;
+            m.position.z -= mid.z;
+            m.position.y -= box.min.y;
+            m.traverse(function (o) {
+              if (o.isMesh && o.material) {
+                o.material.envMapIntensity = 0.55;
+                o.material.needsUpdate = true;
+              }
+            });
+            st.model = m;
+            st.baseY = m.position.y;
+            st.height = size.y || 1.73;
+            st.width = Math.max(size.x, size.z);
+            st.scene.add(m);
+            st.ready = true;
+            st.loading = false;
+            resize();
+            if (st.shown) start();
+            res(true);
+          }, undefined, function () { st.failed = true; st.loading = false; res(false); });
+        });
+      });
+  }
+
+  /* ---------- sizing ---------- */
+  function resize() {
+    if (!st.renderer || !st.host) return;
+    var rect = st.host.getBoundingClientRect();
+    var w = Math.max(40, Math.round(rect.width));
+    var h = Math.max(40, Math.round(rect.height));
+    st.renderer.setSize(w, h, false);
+    if (st.cam) {
+      st.cam.aspect = w / h;
+      var hh = (st.height || 1.73) * 1.24;              // the figure plus breathing room
+      var vfov = st.cam.fov * Math.PI / 180;
+      var dist = (hh / 2) / Math.tan(vfov / 2);
+      var midY = (st.height || 1.73) * 0.5;
+      st.cam.position.set(0, midY, dist);
+      st.cam.lookAt(0, midY, 0);
+      st.cam.updateProjectionMatrix();
+    }
+  }
+
+  /* ---------- motion ---------- */
+  function applyPose() {
+    var m = st.model;
+    if (!m) return;
+    var t = st.t;
+    var p = st.scrollP;                                  // 0..1 through the page
+    var breathe = st.reduce ? 0 : Math.sin(t * 1.35) * 0.006;
+    var bob = st.reduce ? 0 : Math.sin(t * 1.1) * 0.012;
+
+    // turns as the page is scrolled, and leans with the scroll speed
+    var yaw = (-0.18 + p * 0.66) + st.tx * 0.2;
+    var lean = Math.max(-0.16, Math.min(0.16, st.vel * 0.0016));
+    var pitch = 0.02 + lean + st.ty * 0.05;
+
+    m.rotation.y = yaw;
+    m.rotation.x = pitch;
+    m.rotation.z = Math.sin(t * 0.7) * 0.006;
+    m.position.y = (st.baseY || 0) + bob;
+    var s = 1 + breathe;
+    m.scale.set(s, s, s);
+  }
+
+  function syncScroll() {
+    var sy = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var dv = sy - st.prevScrollY;
+    if (dv) st.lastScrollAt = performance.now();
+    st.prevScrollY = sy;
+    st.vel += (dv - st.vel) * 0.25;
+    var max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    st.scrollP = Math.max(0, Math.min(1, sy / max));
+  }
+
+  function drawOnce() {
+    if (!st.ready || !st.shown) return;
+    syncScroll();
+    applyPose();
+    st.renderer.render(st.scene, st.cam);
+  }
+
+  function frame(now) {
+    st.raf = 0;
+    if (!st.shown || !st.ready) return;
+    // a small corner character on a phone does not need 60fps, and can idle
+    // slowly while nothing is happening
+    if (window.innerWidth < 760 && st.lastRender) {
+      var gap = (now - st.lastScrollAt < 600) ? 33 : 110;
+      if (now - st.lastRender < gap) {
+        st.raf = requestAnimationFrame(frame);
+        return;
+      }
+    }
+    var dt = Math.min(0.05, (now - (st.last || now)) / 1000);
+    st.last = now;
+    st.lastRender = now;
+    if (!st.reduce) st.t += dt;
+
+    syncScroll();
+    st.tx += (st.mx - st.tx) * 0.06;
+    st.ty += (st.my - st.ty) * 0.06;
+
+    applyPose();
+    st.renderer.render(st.scene, st.cam);
+    if (st.reduce) return;            // static pose: redraw on scroll or resize only
+    st.raf = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    if (st.raf || !st.ready) return;
+    st.last = 0;
+    st.raf = requestAnimationFrame(frame);
+  }
+  function stop() {
+    if (st.raf) cancelAnimationFrame(st.raf);
+    st.raf = 0;
+  }
+
+  /* ---------- hosting ---------- */
+  function attach(host) {
+    if (!host) return;
+    st.host = host;
+    if (st.canvas && st.canvas.parentNode !== host) host.appendChild(st.canvas);
+    st.shown = true;
+    resize();
+    if (st.ready) { start(); applyPose(); st.renderer.render(st.scene, st.cam); }
+  }
+
+  function moveTo(host, animate) {
+    if (!host) return;
+    var from = st.canvas && st.canvas.parentNode === st.host && st.host
+      ? st.host.getBoundingClientRect() : null;
+    st.host = host;
+    if (st.canvas && st.canvas.parentNode !== host) host.appendChild(st.canvas);
+    st.shown = true;
+    resize();
+    if (animate && from && st.canvas && !st.reduce) {
+      var to = host.getBoundingClientRect();
+      var dx = from.left + from.width / 2 - (to.left + to.width / 2);
+      var dy = from.top + from.height / 2 - (to.top + to.height / 2);
+      var sc = Math.max(0.2, from.width / Math.max(1, to.width));
+      st.canvas.style.transition = 'none';
+      st.canvas.style.transformOrigin = '50% 100%';
+      st.canvas.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')';
+      st.canvas.getBoundingClientRect();
+      st.canvas.style.transition = 'transform .62s cubic-bezier(.22,.9,.24,1)';
+      st.canvas.style.transform = 'translate(0,0) scale(1)';
+      setTimeout(function () { if (st.canvas) { st.canvas.style.transition = ''; st.canvas.style.transform = ''; } }, 680);
+    }
+    if (st.ready) { start(); applyPose(); st.renderer.render(st.scene, st.cam); }
+  }
+
+  function pointer(e) {
+    if (st.reduce) return;
+    var w = window.innerWidth || 1, h = window.innerHeight || 1;
+    st.mx = ((e.clientX || 0) / w - 0.5) * 2;
+    st.my = ((e.clientY || 0) / h - 0.5) * 2;
+  }
+
+  window.addEventListener('pointermove', pointer, { passive: true });
+  window.addEventListener('resize', function () { resize(); if (st.reduce) drawOnce(); }, { passive: true });
+  window.addEventListener('scroll', function () { if (st.reduce) drawOnce(); }, { passive: true });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stop(); else if (st.shown) start();
+  });
+
+  window.QChar = {
+    load: loadModel,
+    attach: attach,
+    moveTo: moveTo,
+    resize: resize,
+    start: start,
+    stop: stop,
+    isReady: function () { return st.ready; },
+    hasFailed: function () { return st.failed; },
+    canvas: function () { return st.canvas; }
+  };
+})();

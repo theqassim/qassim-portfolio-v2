@@ -410,6 +410,137 @@
     }, 250);
   }
 
+
+  /* =========================================================
+     language greeting (character «كيو» / Q)
+     ========================================================= */
+  const greet = $('#greet');
+  const qVoice = $('#qVoice');
+  let greetClosed = false;
+
+  function greetSpeak(l) {
+    // his own recording per language; the slot is empty until he sends one,
+    // so this stays silent rather than using a synthetic voice
+    if (!qVoice) return;
+    const src = qVoice.getAttribute('data-src-' + l);
+    if (!src) return;
+    try { qVoice.src = src; qVoice.currentTime = 0; qVoice.play().catch(() => {}); } catch (e) {}
+  }
+
+  const qDock = $('#qDock');
+  const qStage = $('#greetStage');
+  let qSaveData = false;
+  try { qSaveData = !!(navigator.connection && navigator.connection.saveData); } catch (e) {}
+
+  function qMountDock(animate) {
+    if (!qDock || !window.QChar) return;
+    QChar.load().then(ok => {
+      if (!ok) return;
+      QChar.moveTo(qDock, !!animate);
+      qDock.classList.add('is-in');
+      setTimeout(qDockGuard, 60);
+    });
+  }
+
+  // the corner character steps aside rather than sitting on a control
+  let qGuardT = 0;
+  let qAtFooter = false;
+  function qDockGuard() {
+    if (!qDock || !qDock.classList.contains('is-in')) return;
+    const r = qDock.getBoundingClientRect();
+    if (!r.width) return;
+    let clash = qAtFooter;
+    const pts = [[r.left + r.width * 0.5, r.top + r.height * 0.55],
+                 [r.left + r.width * 0.5, r.top + r.height * 0.92]];
+    for (let i = 0; i < pts.length; i++) {
+      const el = document.elementFromPoint(pts[i][0], pts[i][1]);
+      if (el && el.closest('a,button,input,select,textarea,[role="button"],.btn')) { clash = true; break; }
+    }
+    qDock.classList.toggle('is-away', clash);
+    // nothing to draw while the character has stepped aside
+    if (window.QChar) { if (clash) QChar.stop(); else QChar.start(); }
+  }
+  function qGuardSoon() {
+    if (qGuardT) return;
+    qGuardT = requestAnimationFrame(() => { qGuardT = 0; qDockGuard(); });
+  }
+  addEventListener('scroll', qGuardSoon, { passive: true });
+  addEventListener('resize', qGuardSoon);
+
+  // the giant outlined name in the footer is the sign-off, so the character
+  // steps out of the way while it is on screen
+  if ('IntersectionObserver' in window) {
+    const giant = $('.giant-name');
+    if (giant) {
+      new IntersectionObserver(es => {
+        qAtFooter = es[0].isIntersecting;
+        if (qAtFooter) { if (qDock) qDock.classList.add('is-away'); }
+        else qGuardSoon();
+      }, { threshold: 0 }).observe(giant);
+    }
+  }
+
+  function qWhenIdle(fn) {
+    if ('requestIdleCallback' in window) requestIdleCallback(fn, { timeout: 2500 });
+    else setTimeout(fn, 1500);
+  }
+
+  function greetClose(pick) {
+    if (!greet || greetClosed) return;
+    greetClosed = true;
+    if (window.QChar && QChar.isReady()) { QChar.moveTo(qDock, true); qDock.classList.add('is-in'); }
+    else qMountDock(false);
+    greet.classList.add('is-out');
+    setTimeout(() => { if (greet.parentNode) greet.remove(); }, 520);
+    if (pick) greetSpeak(pick);
+  }
+
+  if (greet) {
+    let seen = false;
+    try { seen = !!localStorage.getItem('qa-lang'); } catch (e) {}
+    if (seen) {
+      greet.remove();
+      // returning visitors: the character docks in the corner and rides the scroll,
+      // loaded only once the page is idle so it never delays the first paint
+      if (!qSaveData) qWhenIdle(() => qMountDock(false));
+    } else {
+      greet.hidden = false;
+      const placeGreet = () => {
+        if (innerWidth > 760) return;
+        const nm = $('.hero-name');
+        const top = nm ? Math.max(96, Math.round(nm.getBoundingClientRect().bottom + 118)) : 300;
+        greet.style.setProperty('--greet-top', top + 'px');
+      };
+      placeGreet();
+      addEventListener('resize', placeGreet);
+      // three.js + the character scene load only when the greeting will actually show,
+      // so returning visitors never download them
+      const loadScript = src => new Promise(res => {
+        const s = document.createElement('script');
+        s.src = src; s.async = false;
+        s.onload = () => res(true); s.onerror = () => res(false);
+        document.head.appendChild(s);
+      });
+      if (window.QChar) {
+        QChar.load().then(ok => {
+          if (!ok) { if (qStage) qStage.style.display = 'none'; return; }
+          QChar.attach(qStage);
+        });
+      } else if (qStage) {
+        qStage.style.display = 'none';
+      }
+      $$('[data-pick]').forEach(b => b.addEventListener('click', () => {
+        const l = b.getAttribute('data-pick');
+        applyLang(l, true);
+        greetClose(l);
+      }));
+      const skip = $('#greetSkip');
+      if (skip) skip.addEventListener('click', () => greetClose(null));
+      let y0 = scrollY;
+      addEventListener('scroll', () => { if (Math.abs(scrollY - y0) > 30) greetClose(null); }, { passive: true });
+    }
+  }
+
   applyLang(lang, false);
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', onScroll);
