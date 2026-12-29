@@ -632,7 +632,12 @@ body.qi-lock{overflow:hidden}
   try{ done = localStorage.getItem('q-intro-done')==='1'; }catch(e){}
   var force=false;
   try{ force = /(^|[?&])intro=1(&|$)/.test(location.search); }catch(e){}
-  if(done && !force){ el.parentNode.removeChild(el); return; }
+  if(done && !force){
+    el.parentNode.removeChild(el);
+    // returning visitors skip the intro, so the corner character has to mount here
+    if(window.requestIdleCallback){ requestIdleCallback(mountChar,{timeout:2500}); } else { setTimeout(mountChar,1200); }
+    return;
+  }
   document.body.classList.add('qi-lock');
   var r1=el.querySelector('.qi-r1'), r2=el.querySelector('.qi-r2'), tl=el.querySelector('.qi-tail'),
       fill=el.querySelector('.qi-fill'), word=el.querySelector('.qi-word'), sub=el.querySelector('.qi-sub'),
