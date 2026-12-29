@@ -18,6 +18,28 @@ try{
 <link rel="stylesheet" href="styles.css?v=14">
   <link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png">
   <link rel="apple-touch-icon" href="favicon-180.png">
+<style id="q-intro-css">
+#qi{position:fixed;inset:0;z-index:9999;background:radial-gradient(80% 60% at 50% 42%,#12141a 0%,#0a0b0e 68%);display:flex;flex-direction:column;align-items:center;justify-content:center;will-change:transform;transition:transform .8s cubic-bezier(.76,0,.24,1)}
+#qi[data-done="1"]{transform:translateY(-100%)}
+#qi .qi-mark{width:min(58vw,240px);height:min(58vw,240px);position:relative}
+#qi svg{width:100%;height:100%;overflow:visible}
+#qi .qi-r1{fill:none;stroke:rgba(242,237,227,.85);stroke-width:1.6;stroke-dasharray:1;stroke-dashoffset:1}
+#qi .qi-r2{fill:none;stroke:rgba(201,162,39,.8);stroke-width:1.1;stroke-dasharray:1;stroke-dashoffset:1}
+#qi .qi-tail{fill:none;stroke:rgba(242,237,227,.9);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+#qi .qi-fill{opacity:0}
+#qi .qi-tick{position:absolute;width:2px;height:2px;border-radius:2px;background:rgba(242,237,227,.5);opacity:0}
+#qi .qi-word{margin-top:26px;font-size:12px;letter-spacing:.42em;text-transform:uppercase;color:rgba(242,237,227,.62);opacity:0}
+#qi .qi-sub{margin-top:8px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:rgba(242,237,227,.3);opacity:0}
+#qi .qi-pick{display:flex;gap:26px;margin-top:26px;opacity:0}
+#qi .qi-btn{background:none;border:0;padding:6px 2px;color:#f2ede3;font:inherit;font-size:16px;cursor:pointer;opacity:.6;position:relative;transition:opacity .25s}
+#qi .qi-btn:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:#c9a227;transform:scaleX(0);transform-origin:left;transition:transform .3s ease}
+#qi .qi-btn:hover,#qi .qi-btn:focus-visible{opacity:1;outline:none}
+#qi .qi-btn:hover:after,#qi .qi-btn:focus-visible:after,#qi .qi-btn[aria-pressed="true"]:after{transform:scaleX(1)}
+#qi .qi-btn[aria-pressed="true"]{opacity:1}
+#qi .qi-hint{position:absolute;bottom:26px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:rgba(242,237,227,.28);opacity:0}
+body.qi-lock{overflow:hidden}
+@media (prefers-reduced-motion: reduce){#qi{transition:none}}
+</style>
 </head>
 <body>
 <div class="q-dock" id="qDock" aria-hidden="true"><div class="q-bubble" id="qBubble"><span></span></div></div>
@@ -580,22 +602,115 @@ try{
   <img id="lbImg" src="" alt="">
 </div>
 
-<!-- ============ language greeting ============ -->
-<div class="greet" id="greet" hidden>
-  <div class="greet-card">
-    <button class="greet-skip" id="greetSkip" type="button" aria-label="Skip" data-al-ar="تخطي">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-    </button>
-    <div class="greet-stage" id="greetStage"></div>
-    <div class="greet-pick" role="group" aria-label="Language / اللغة">
-      <button class="greet-opt" type="button" data-pick="en" lang="en">English</button>
-      <button class="greet-opt" type="button" data-pick="ar" lang="ar">العربية</button>
-    </div>
-    <audio id="qVoice" preload="none" data-src-en="" data-src-ar=""></audio>
-  </div>
-</div>
-
 <script src="q-char.v3.js?v=15"></script>
 <script src="app.js?v=10"></script>
+<div id="qi" role="dialog" aria-label="Intro" dir="ltr">
+  <div class="qi-mark">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <defs><radialGradient id="qig" cx="50%" cy="50%">
+        <stop offset="0%" stop-color="#c9a227" stop-opacity=".26"/><stop offset="100%" stop-color="#c9a227" stop-opacity="0"/>
+      </radialGradient></defs>
+      <circle class="qi-fill" cx="100" cy="96" r="66" fill="url(#qig)"/>
+      <circle class="qi-r1" cx="100" cy="96" r="66" pathLength="1"/>
+      <circle class="qi-r2" cx="100" cy="96" r="52" pathLength="1"/>
+      <path class="qi-tail" d="M126 128 L152 156" pathLength="1"/>
+    </svg>
+  </div>
+  <div class="qi-word">Qassim Ahmed</div>
+  <div class="qi-sub">Portfolio 2026</div>
+  <div class="qi-pick">
+    <button class="qi-btn" type="button" data-qi-lang="en" lang="en">English</button>
+    <button class="qi-btn" type="button" data-qi-lang="ar" lang="ar">العربية</button>
+  </div>
+  <div class="qi-hint">sound on</div>
+</div>
+<script>
+(function(){
+  var el=document.getElementById('qi');
+  if(!el) return;
+  var done=false;
+  try{ done = localStorage.getItem('q-intro-done')==='1'; }catch(e){}
+  if(done){ el.parentNode.removeChild(el); return; }
+  document.body.classList.add('qi-lock');
+  var r1=el.querySelector('.qi-r1'), r2=el.querySelector('.qi-r2'), tl=el.querySelector('.qi-tail'),
+      fill=el.querySelector('.qi-fill'), word=el.querySelector('.qi-word'), sub=el.querySelector('.qi-sub'),
+      pick=el.querySelector('.qi-pick'), hint=el.querySelector('.qi-hint'), mark=el.querySelector('.qi-mark');
+  var ticks=[];
+  for(var i=0;i<14;i++){
+    var d=document.createElement('div'); d.className='qi-tick'; mark.appendChild(d);
+    var a=(i/14)*Math.PI*2+0.3;
+    ticks.push({el:d,x:Math.cos(a)*(150+Math.random()*70),y:Math.sin(a)*(150+Math.random()*70)});
+  }
+  var reduce=false;
+  try{ reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+  var cl=function(v){return Math.max(0,Math.min(1,v));};
+  var ease=function(x){return 1-Math.pow(1-x,3);};
+  function frame(t){
+    var pt=ease(cl((t-0.1)/0.9));
+    var cx=mark.clientWidth/2, cy=mark.clientHeight/2;
+    for(var i=0;i<ticks.length;i++){
+      var tk=ticks[i], k=cl(pt-i*0.02), e=ease(k);
+      tk.el.style.left=(cx+tk.x*(1-e)-1)+'px';
+      tk.el.style.top=(cy+tk.y*(1-e)-1)+'px';
+      tk.el.style.opacity=k>0.02?String(1-k*0.35):'0';
+    }
+    r1.style.strokeDashoffset=String(1-ease(cl((t-0.55)/1.1)));
+    r2.style.strokeDashoffset=String(1-ease(cl((t-0.95)/1.0)));
+    tl.style.strokeDashoffset=String(1-ease(cl((t-1.45)/0.5)));
+    fill.style.opacity=cl((t-1.9)/0.6);
+    word.style.opacity=ease(cl((t-1.7)/0.6));
+    sub.style.opacity=ease(cl((t-2.0)/0.6));
+    pick.style.opacity=ease(cl((t-2.1)/0.6));
+    hint.style.opacity=cl((t-2.4)/0.5)*0.9;
+  }
+  function settle(){ frame(4); word.style.opacity=1; sub.style.opacity=1; pick.style.opacity=1; hint.style.opacity=.9; }
+  if(reduce){ settle(); }
+  else {
+    var t0=performance.now();
+    (function loop(){ var t=(performance.now()-t0)/1000; frame(t); if(t<3.2) requestAnimationFrame(loop); })();
+  }
+  function unlockAudio(){
+    try{
+      var C=window.AudioContext||window.webkitAudioContext;
+      if(!C) return;
+      var ctx=new C();
+      if(ctx.state==='suspended') ctx.resume();
+      var b=ctx.createBuffer(1,1,ctx.sampleRate), s=ctx.createBufferSource();
+      s.buffer=b; s.connect(ctx.destination); s.start(0);
+      window.__qiAudio={state:ctx.state};
+    }catch(e){ window.__qiAudio={err:String(e)}; }
+  }
+  function currentLang(){ try{ return localStorage.getItem('qa-lang')||'ar'; }catch(e){ return 'ar'; } }
+  function mountChar(){
+    var dock=document.getElementById('qDock');
+    if(!dock || !window.QChar || !window.QChar.load) return;
+    if(dock.querySelector('canvas')) return;
+    window.QChar.load().then(function(ok){
+      if(!ok) return;
+      window.QChar.moveTo(dock, false);
+      dock.classList.add('is-in');
+    });
+  }
+  function close(lang){
+    if(el.dataset.done==='1') return;
+    if(lang && lang!==currentLang()){ var btn=document.getElementById('langBtn'); if(btn) btn.click(); }
+    try{ localStorage.setItem('q-intro-done','1'); }catch(e){}
+    el.dataset.done='1';
+    setTimeout(function(){
+      if(el.parentNode) el.parentNode.removeChild(el);
+      document.body.classList.remove('qi-lock');
+      mountChar();
+    }, 900);
+  }
+  Array.prototype.forEach.call(el.querySelectorAll('[data-qi-lang]'), function(b){
+    b.addEventListener('click', function(){
+      var l=b.getAttribute('data-qi-lang');
+      Array.prototype.forEach.call(el.querySelectorAll('[data-qi-lang]'), function(x){ x.setAttribute('aria-pressed', x===b?'true':'false'); });
+      unlockAudio();
+      setTimeout(function(){ close(l); }, 380);
+    });
+  });
+})();
+</script>
 </body>
 </html>
