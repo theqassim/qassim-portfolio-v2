@@ -604,6 +604,56 @@ body.qi-lock{overflow:hidden}
 
 <script src="q-char.v3.js?v=15"></script>
 <script src="app.js?v=10"></script>
+<script id="q-voice-hook">
+/* ===== character voice: tap the corner character, plus one greeting on the first real interaction ===== */
+(function(){
+  var spokeOnce = false;
+  function curLang(){ try { return localStorage.getItem('qa-lang') || 'ar'; } catch(e){ return 'ar'; } }
+  function ready(){ return !!(window.QChar && window.QChar.isReady && window.QChar.isReady()); }
+  function speak(tag){
+    if(!window.QChar || !window.QChar.speakClip) return false;
+    var l = curLang();
+    try { if(window.QChar.greet) window.QChar.greet(); } catch(e){}
+    var res = window.QChar.speakClip(l);
+    if(res && res.then){
+      res.then(function(ok){ window.__qSpeak = {tag:tag, lang:l, ok:!!ok, at:Date.now()}; })
+         .catch(function(e){ window.__qSpeak = {tag:tag, lang:l, ok:false, err:String(e)}; });
+    }
+    return true;
+  }
+  function whenEntered(fn){
+    if(!document.getElementById('qi')){ fn(); return; }
+    var iv = setInterval(function(){
+      if(!document.getElementById('qi')){ clearInterval(iv); fn(); }
+    }, 200);
+  }
+  document.addEventListener('click', function(e){
+    var d = e.target && e.target.closest ? e.target.closest('#qDock') : null;
+    if(!d) return;
+    whenEntered(function(){ speak('tap'); });
+  }, true);
+  function kick(){
+    if(spokeOnce) return;
+    spokeOnce = true;
+    removeEventListener('pointerdown', kick, true);
+    removeEventListener('keydown', kick, true);
+    removeEventListener('touchstart', kick, true);
+    removeEventListener('scroll', kick, true);
+    whenEntered(function(){
+      var tries = 0;
+      (function wait(){
+        if(ready() || tries++ > 30){ speak('first'); return; }
+        setTimeout(wait, 200);
+      })();
+    });
+  }
+  addEventListener('pointerdown', kick, true);
+  addEventListener('keydown', kick, true);
+  addEventListener('touchstart', kick, true);
+  addEventListener('scroll', kick, true);
+})();
+</script>
+
 <div id="qi" role="dialog" aria-label="Intro" dir="ltr">
   <div class="qi-mark">
     <svg viewBox="0 0 200 200" aria-hidden="true">
